@@ -26,7 +26,7 @@ const availableClasses = [
 
 export default function SubjectsPage() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [active, setActive] = useState("Subjects");
+  const [active, setActive] = useState("Classes & Subjects");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);

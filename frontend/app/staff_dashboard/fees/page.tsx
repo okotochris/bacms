@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState, FormEvent } from "react";
+import { useMemo, useState, FormEvent, useEffect } from "react";
 import Navigation from "../component/navigation";
 
 import {
@@ -109,6 +109,7 @@ export default function FeesPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [fees, setFees] = useState<FeeRecord[]>(initialFees);
+
   const [payments, setPayments] = useState<Payment[]>([
     {
       id: 1,
@@ -135,7 +136,19 @@ export default function FeesPage() {
       date: "2026-09-14",
     },
   ]);
-
+    const [message, setMessage] = useState('')
+  useEffect(()=>{
+    async function getPaymentHistory(){
+      const result = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/payment-history-feestructure`)
+      if(!result.ok){
+        setMessage('Something went wrong')
+        return
+      }
+      const {feeStructure, history} = await result.json()
+      setPayments(history)
+    }
+    getPaymentHistory()
+  }, [])
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState("All Classes");
   const [statusFilter, setStatusFilter] = useState("All Status");
@@ -143,6 +156,7 @@ export default function FeesPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showFeeModal, setShowFeeModal] = useState(false);
   const [selectedFee, setSelectedFee] = useState<FeeRecord | null>(null);
+
 
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Bank Transfer");

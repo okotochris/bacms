@@ -6,8 +6,8 @@
 const SCORE_FIELDS = [
   { key: "firstTest", label: "1st Test", max: 10 },
   { key: "secondText", label: "2nd Test", max: 10 },
-  { key: "ca", label: "CA", max: 20 },
-  { key: "exam", label: "Exam", max: 60 },
+  { key: "ca", label: "CA", max: 10 },
+  { key: "exam", label: "Exam", max: 70 },
 ];
 
 const CLASSES = ["JSS 1", "JSS 2", "JSS 3", "SS 1", "SS 2", "SS 3"];
@@ -22,6 +22,8 @@ class HttpError extends Error {
 }
 
 function getGrade(total) {
+  if (total === null) return "-";
+  if (total >= 80) return "A+";
   if (total >= 70) return "A";
   if (total >= 60) return "B";
   if (total >= 50) return "C";
@@ -31,12 +33,12 @@ function getGrade(total) {
 }
 
 function getRemark(total) {
-  if (total >= 70) return "Excellent";
-  if (total >= 60) return "Very Good";
-  if (total >= 50) return "Good";
-  if (total >= 45) return "Fair";
-  if (total >= 40) return "Pass";
-  return "Fail";
+  if (total >= 80) return "Excellent";
+  if (total >= 70) return "Very Good";
+  if (total >= 60) return "Good";
+  if (total >= 50) return "Credit";
+  if (total >= 45) return "Pass"
+  return "Fair";
 }
 
 /** Checks session, term and class. Throws a 400 if any is wrong. */

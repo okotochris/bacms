@@ -3,7 +3,8 @@
 
 import {
   BookOpen,
-  CalendarDays,
+
+  PrinterCheck,
   CreditCard,
   FileText,
   GraduationCap,
@@ -13,6 +14,7 @@ import {
   Settings,
   Users,
   Wallet,
+  Ban,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -58,7 +60,9 @@ export default function Navigation({active, setActive, sidebarOpen, setSidebarOp
       label: "ACADEMIC",
       items: [
         { name: "Result Management", icon: FileText, link: "/staff_dashboard/results" },
+        {name: "Print Result", icon: PrinterCheck, link: "/staff_dashboard/print-result"},
         // { name: "Examinations", icon: CalendarDays, link: "/staff_dashboard/examinations" },
+        {name: "Blacklist", icon: Ban, link: "/staff_dashboard/black-list"}
       ],
     },
     {
@@ -66,7 +70,7 @@ export default function Navigation({active, setActive, sidebarOpen, setSidebarOp
       items: [
         { name: "School Fees", icon: Wallet, link: "/staff_dashboard/fees" },
         { name: "Payments", icon: CreditCard, link: "/staff_dashboard/payments" },
-        { name: "Fee Structure", icon: Receipt, link: "/staff_dashboard/fee-structure" },
+      //{ name: "Fee Structure", icon: Receipt, link: "/staff_dashboard/fee-structure" },
       ],
     },
   ];

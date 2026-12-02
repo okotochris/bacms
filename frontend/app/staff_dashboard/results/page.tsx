@@ -26,6 +26,9 @@ type Student = {
   _id: string;
   fullname: string;
   studentId: string;
+  image:{
+    profileImage:string
+  }
 };
 
 /** One subject's scores inside a student's result document. */
@@ -1001,6 +1004,7 @@ function AddResultModal({
         studentId: student.studentId,
         studentName: student.fullname,
         subjectName,
+        passport:student.image.profileImage ,
         ...scoresFromInputs(inputs),
       });
 

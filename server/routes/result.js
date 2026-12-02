@@ -31,13 +31,14 @@ async function assertSubjectExists(subjectName) {
 async function saveSubjectScore({ session, term, className, student, subjectName, scores }) {
   const key = { studentId: student.studentId, className, session, term };
   const entry = buildEntry(subjectName, scores);
-
+ 
   const existing = await Result.findOne(key).select("status").lean();
   if (existing?.status === "Published") {
     throw new HttpError(409, `${student.fullname}'s results are already published.`);
   }
 
   // 1) Subject already recorded: replace it
+  
   const replaced = await Result.updateOne(
     { ...key, status: "Draft", "subject.subjectName": subjectName },
     { $set: { "subject.$": entry } }
@@ -45,6 +46,7 @@ async function saveSubjectScore({ session, term, className, student, subjectName
   if (replaced.matchedCount) return "updated";
 
   // 2) Add the subject, creating the document if this is the student's first
+
   try {
     await Result.updateOne(
       { ...key, status: "Draft", "subject.subjectName": { $ne: subjectName } },
@@ -93,7 +95,7 @@ router.get(
   "/student/:className",
   asyncHandler(async (req, res) => {
     const student = await Student.find({ className: req.params.className })
-      .select("fullname studentId")
+      .select("fullname studentId image")
       .sort({ fullname: 1 })
       .lean();
 
@@ -105,11 +107,8 @@ router.get(
 
 // POST /api/result/subject
 // { session, term, className, studentId, subjectName, firstTest, secondText, ca, exam }
-router.post(
-  "/result/subject",
-  asyncHandler(async (req, res) => {
-    const { session, term, className, studentId, subjectName } = req.body;
-
+router.post("/result/subject", asyncHandler(async (req, res) => {
+    const { session, term, className, studentId, subjectName} = req.body;
     validateContext({ session, term, className });
     if (typeof studentId !== "string" || !studentId) {
       throw new HttpError(400, "Choose a student.");
@@ -119,10 +118,10 @@ router.post(
 
     // Use the name stored in the database, not the one the browser sent
     const student = await Student.findOne({ studentId, className })
-      .select("fullname studentId")
+      .select("fullname studentId image")
       .lean();
     if (!student) throw new HttpError(404, "Student not found in this class.");
-
+ 
     const outcome = await saveSubjectScore({
       session,
       term,
@@ -169,7 +168,7 @@ router.patch("/result/bulk", asyncHandler(async (req, res) => {
 
     // Students must exist and belong to this class
     const students = await Student.find({ studentId: { $in: ids }, className })
-      .select("fullname studentId")
+      .select("fullname studentId image")
       .lean();
     const studentMap = new Map(students.map((s) => [s.studentId, s]));
     const unknown = ids.filter((id) => !studentMap.has(id));
@@ -224,12 +223,13 @@ router.patch("/result/bulk", asyncHandler(async (req, res) => {
       }
 
       // First result for this student this term
+
       return {
         updateOne: {
           filter: { studentId, className, session, term },
           update: {
             $push: { subject: entry },
-            $setOnInsert: { studentName: student.fullname, status: "Draft" },
+            $setOnInsert: { studentName: student.fullname, status: "Draft", passport:student.image.profileImage},
           },
           upsert: true,
         },

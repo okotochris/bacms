@@ -6,6 +6,8 @@ const staff = require('./routes/staff')
 const result = require('./routes/result')
 const auth = require('./routes/auth')
 const studentRoute = require('./routes/student')
+const downloadRoute = require('./routes/download')
+const paymentRoute = require('./routes/payment')
 
 
 
@@ -42,6 +44,8 @@ app.use('/api', staff)
 app.use('/api', auth)
 app.use('/api', result)
 app.use('/api', studentRoute)
+app.use('/api', downloadRoute)
+app.use('/api', paymentRoute)
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`)
 })

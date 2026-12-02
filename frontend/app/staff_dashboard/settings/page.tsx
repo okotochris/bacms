@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 
 /* ----------------------------- Types & constants ----------------------------- */
 
-type Tab = "academic" | "grading" | "account";
+type Tab = "academic" | "grading" | "account" | 'fee';
 
 type Grade = {
   id: number; // front-end only, used as the React key
@@ -130,12 +130,15 @@ export default function SettingsPage() {
   const [active, setActive] = useState("Academic");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("academic");
-
+  const [fee, setFee] = useState({
+    oldStudent:0,
+    newStudent:0,
+  })
   const [academic, setAcademic] = useState<Academic>(EMPTY_ACADEMIC);
   const [grades, setGrades] = useState<Grade[]>([]);
   const [account, setAccount] = useState<Account>(EMPTY_ACCOUNT);
   const [passwords, setPasswords] = useState<Passwords>(EMPTY_PASSWORDS);
-
+  const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(""); // which form is saving
@@ -348,10 +351,32 @@ export default function SettingsPage() {
     setGrades((previous) => previous.filter((grade) => grade.id !== id));
   };
 
+  async function saveFees(e: FormEvent<HTMLFormElement>){
+    e.preventDefault()
+   try{
+      setLoading(true)
+      const result = await fetch(`${API}/api/feeStructure`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(fee)
+    })
+    if(!result.ok){
+      setMessage("Something went wrong try again")
+      return
+    }
+    }catch(err){
+      console.log(err)
+      setMessage('server error')
+    }finally{
+      setLoading(false)
+    }
+
+  }
   const menuItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "academic", label: "Academic Settings", icon: <CalendarDays size={18} /> },
     { id: "grading", label: "Grading System", icon: <GraduationCap size={18} /> },
     { id: "account", label: "Account & Security", icon: <Shield size={18} /> },
+    { id: "fee", label: "Fee Setting", icon: <Shield size={18} /> },
   ];
 
   /* --------------------------------- Render ----------------------------------- */
@@ -597,6 +622,53 @@ export default function SettingsPage() {
                   </div>
 
                   <SaveButton saving={saving === "grading"} />
+                </form>
+              )}
+
+               {/* FEE settings */}
+              {!loading && !loadError && tab === "fee" && (
+                <form
+                  onSubmit={saveFees}
+                  className="rounded-xl border border-gray-100 bg-white shadow-sm"
+                >
+                  <SectionHeading
+                    title="Fee Settings"
+                    description="Customize the school fees set old fee and new fee for old and new student."
+                  />
+
+                  <div className="p-6">
+                    
+                    <div className="flex flex-col gap-4">
+                      <div className="flex gap-3 items-center">
+                        <label> Old Student Fees:</label>
+                          <input
+                            type="number"
+                            onChange={(e)=>setFee({...fee, oldStudent:Number(e.target.value)})}
+                             required 
+                            className="max-w-40 rounded-lg border border-gray-200 px-3 py-2  text-gray-900"
+                          />
+                            
+                      </div>
+                      <div className="flex gap-3 items-center">
+                        <label> New Student Fees:</label>
+                          <input
+                            type="number"
+                             onChange={(e)=>setFee({...fee, newStudent:Number(e.target.value)})}
+                             required 
+                            className="w-40 rounded-lg border border-gray-200 px-3 py-2  text-gray-900"
+                          />
+                            
+                      </div>
+                                
+                    </div>
+
+                    <p className="mt-4 text-xs text-gray-500">
+                      Ensure grade ranges do not overlap and cover the scores
+                      from 0 to 100.
+                    </p>
+                  </div>
+
+                  <SaveButton saving={saving === "Save fees"} />
                 </form>
               )}
 

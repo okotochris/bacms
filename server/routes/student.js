@@ -29,8 +29,7 @@ router.post('/student/login', async (req, res) => {
             });
         }
 
-        res.status(200).json({ student });
-        console.log(student)
+        res.status(200).json(student);
 
     } catch (err) {
         console.error(err);

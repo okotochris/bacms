@@ -22,7 +22,7 @@ const resultSchema = new mongoose.Schema(
     className: { type: String, required: true },
     session: { type: String, required: true },
     term: { type: String, required: true },
-
+    passport:{type:String},
     subject: { type: [subjectScoreSchema], default: [] },
 
     // Filled in when the results are published

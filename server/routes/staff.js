@@ -134,7 +134,7 @@ router.patch('/student', upload.single('profileImage'), async (req, res) => {
 
     // Preserve the existing image
     let image = studentOldInfo.image;
-    console.log(req.file)
+  
     if (req.file) {
       const result = await cloudinary.uploader.upload(req.file.path, {
         folder: 'bacms/students',
@@ -408,5 +408,98 @@ router.post('/account/profile', async (req, res) => {
     });
   }
 });
+
+router.get('/results', async(req, res)=>{
+  
+  try {
+    const { studentClass, session, term } = req.query;
+    if (!studentClass || !session || !term) {
+      return res.status(400).json({
+        message: "Class, session and term are required",
+      });
+    }
+
+    const results = await Result.find({
+      className:studentClass,
+      session,
+      term,
+    }).sort({ position: 1 });
+
+    return res.status(200).json({
+      success: true,
+      count: results.length,
+      results,
+    });
+   
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch class results",
+    });
+  }
+
+})
+
+//ALL BLACKLISTED STUDENTS
+router.get('/blacklist', async (req, res)=>{
+  try{
+ 
+    const student = await Student.find({'blacklist.status':true})
+    res.status(200).json(student)
+  }catch(err){
+    console.log(err)
+    res.status(500).json({message:'server error'})
+  }
+})
+//ADD STUDENT TO BLACKLIST
+router.patch('/blacklist', async(req, res)=>{
+  try{
+    const {studentId, reason} = req.body
+    await Student.findOneAndUpdate({_id:studentId}, {
+      blacklist:{
+        status:true,
+        reason:reason
+      }
+
+    })
+    res.status(200).json({message:'Added'})
+  }catch(err){
+    console.log(err)
+    res.status(500).json({message:'server error'})
+  }
+})
+//REMOVE STUDENT FROM BLACKLIST
+router.delete('/blacklist/:_id', async(req, res)=>{
+  try{
+    const _id = req.params._id
+    await Student.findOneAndUpdate({_id}, {
+      blacklist:{
+        status:false,
+        reason:''
+      }
+    })
+    res.status(200).json({message:'removed'})
+  }catch(err){
+    console.log(err)
+    res.status(500).json({message:"server error"})
+  }
+})
+//GET STUDENT BASE ON CLASS
+router.get('/all-studentClass/:className', async (req, res)=>{
+  console.log(req.params)
+  try{
+    const {className} = req.params
+    const student = await Student.find({className})
+    res.status(200).json(student)
+  }
+  catch(err){
+    console.log(err)
+    res.status(500).json({message:'server error'})
+  }
+
+})
 
 module.exports = router

@@ -44,6 +44,14 @@ const studentSchema = new mongoose.Schema(
       profileImage: String,
       public_id: String,
     },
+    blacklist:{
+      status:{
+        type:Boolean,
+        default:false
+      },
+      reason:String,
+      
+    },
     guardianName: String,
     guardianContact: String,
     guardianRelationshipStatus: String,

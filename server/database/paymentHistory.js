@@ -16,6 +16,11 @@ const paymentHistorySchema = mongoose.Schema({
         type: String,
         required: true
     },
+    status:{
+        studentStatus:String,
+        amountPaid:Number,
+        amountToPay:Number
+    }
     
 }, {timestamps:true})
 module.exports = mongoose.model('PaymentHistory', paymentHistorySchema)
