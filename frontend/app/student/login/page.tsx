@@ -51,6 +51,7 @@ export default function StudentLoginPage() {
       if (!response.ok) {
         throw new Error(message.message || "Invalid student details.");
       }
+      console.log("Student login successful:", student);
       localStorage.setItem('student', JSON.stringify(student))
       router.push("/student");
       router.refresh();

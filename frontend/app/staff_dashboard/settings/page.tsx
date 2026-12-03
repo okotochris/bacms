@@ -188,6 +188,12 @@ export default function SettingsPage() {
           }))
         );
         setAcademic({ ...EMPTY_ACADEMIC, ...(data.accademic ?? {}) });
+        setFee({
+          oldStudent: data.feeStructure?.oldStudent ?? 0,
+          newStudent: data.feeStructure?.newStudent ?? 0,
+        })
+       
+        
       } catch (err) {
         console.error(err);
         setLoadError("Could not load settings. Please refresh the page.");
@@ -259,6 +265,15 @@ export default function SettingsPage() {
 
   const saveProfile = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if(!account.newPassword || !account.confirmPassword){
+      setNotice({ type: "error", text: "Please fill in all password fields." });
+      return;
+    }
+    if(account.newPassword !== account.confirmPassword){
+      setNotice({ type: "error", text: "New password and confirmation do not match." });
+      return;
+    }
+    
     run("profile", async () => {
       const { user } = await post<{ user: Account }>("/api/account/profile", {
         userId: account._id,
@@ -361,12 +376,13 @@ export default function SettingsPage() {
       body:JSON.stringify(fee)
     })
     if(!result.ok){
-      setMessage("Something went wrong try again")
+      setNotice({ type: "error", text: "Something went wrong try again" });
       return
     }
+    setNotice({ type: "success", text: "Fee structure updated successfully" });
     }catch(err){
       console.log(err)
-      setMessage('server error')
+      setNotice({ type: "error", text: "Server error" });
     }finally{
       setLoading(false)
     }
@@ -429,18 +445,7 @@ export default function SettingsPage() {
 
             {/* Settings content */}
             <div className="lg:col-span-3">
-              {notice && (
-                <div
-                  role="status"
-                  className={`mb-5 rounded-lg border p-3 text-sm ${
-                    notice.type === "success"
-                      ? "border-green-200 bg-green-50 text-green-700"
-                      : "border-red-200 bg-red-50 text-red-700"
-                  }`}
-                >
-                  {notice.text}
-                </div>
-              )}
+              
 
               {loading && (
                 <div className="rounded-xl border border-gray-100 bg-white p-10 text-center text-sm text-gray-500 shadow-sm">
@@ -643,6 +648,7 @@ export default function SettingsPage() {
                         <label> Old Student Fees:</label>
                           <input
                             type="number"
+                            value={fee.oldStudent}
                             onChange={(e)=>setFee({...fee, oldStudent:Number(e.target.value)})}
                              required 
                             className="max-w-40 rounded-lg border border-gray-200 px-3 py-2  text-gray-900"
@@ -653,7 +659,8 @@ export default function SettingsPage() {
                         <label> New Student Fees:</label>
                           <input
                             type="number"
-                             onChange={(e)=>setFee({...fee, newStudent:Number(e.target.value)})}
+                            value={fee.newStudent}
+                            onChange={(e)=>setFee({...fee, newStudent:Number(e.target.value)})}
                              required 
                             className="w-40 rounded-lg border border-gray-200 px-3 py-2  text-gray-900"
                           />
@@ -719,6 +726,7 @@ export default function SettingsPage() {
                       <InputField
                         label="New Password"
                         type="password"
+                        
                         value={account.newPassword}
                         onChange={(value) =>
                           setAccount({ ...account, newPassword: value })
@@ -744,6 +752,18 @@ export default function SettingsPage() {
                       </button>
                     </div>
                   </form>
+                </div>
+              )}
+              {notice && (
+                <div
+                  role="status"
+                  className={`mb-5 rounded-lg border p-3 text-sm ${
+                    notice.type === "success"
+                      ? "border-green-200 bg-green-50 text-green-700"
+                      : "border-red-200 bg-red-50 text-red-700"
+                  }`}
+                >
+                  {notice.text}
                 </div>
               )}
             </div>
@@ -840,6 +860,7 @@ function SaveButton({ saving }: { saving: boolean }) {
         <Save size={17} />
         {saving ? "Saving..." : "Save Changes"}
       </button>
+      
     </div>
   );
 }

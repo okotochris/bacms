@@ -232,7 +232,7 @@ function ReportSheet({ result }: { result: ResultDoc }) {
           <Info label="Marks Obtained" value={result.score_obtain || total} />
           <Info label="Average Mark" value={`${average.toFixed(2)}%`} />
           <Info label="Total Marks" value={result.score_obtainable} />
-          <Info label="Average Grade" value={result.position || "-"} />
+          <Info label="Position" value={result.position || "-"} />
         </div>
 
         {/* Academic report */}
@@ -325,29 +325,29 @@ export default function ResultsPage() {
   const [term, setTerm] = useState("");
   const [session, setSession] = useState("");
   const [studentClass, setStudentClass] = useState("");
+  const [resultId, setResultId] = useState(""); // present for students, absent for staff
 
-  // THIS is the request to the server. It runs once when the page opens,
-  // using the filters saved in sessionStorage under "searchDetails".
   useEffect(() => {
-    // Filters come from the URL first (Puppeteer uses this), then sessionStorage (normal users)
     const urlParams = new URLSearchParams(window.location.search);
     const raw = sessionStorage.getItem("searchDetails");
 
-    const details = urlParams.has("studentClass")
-      ? Object.fromEntries(urlParams.entries())
-      : raw
-      ? JSON.parse(raw)
-      : null;
+    // URL first (students and Puppeteer), then sessionStorage (staff)
+    const details: Record<string, string> | null =
+      urlParams.has("resultId") || urlParams.has("studentClass")
+        ? Object.fromEntries(urlParams.entries())
+        : raw
+        ? JSON.parse(raw)
+        : null;
 
     if (!details) {
       setLoading(false);
       return;
     }
 
-    setTerm(details.term);
-    setSession(details.session);
-    setStudentClass(details.studentClass);
-
+    setTerm(details.term || "");
+    setSession(details.session || "");
+    setStudentClass(details.studentClass || "");
+    setResultId(details.resultId || "");
     const controller = new AbortController();
 
     (async () => {
@@ -355,7 +355,10 @@ export default function ResultsPage() {
         setLoading(true);
         setError("");
 
-        const params = new URLSearchParams(details);
+        // resultId is sent automatically when it exists; empty values are skipped
+        const params = new URLSearchParams(
+          Object.entries(details).filter(([, v]) => v) as [string, string][]
+        );
         const res = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/results?${params}`, {
           signal: controller.signal,
           credentials: "include",
@@ -364,7 +367,15 @@ export default function ResultsPage() {
         if (!res.ok) throw new Error("Unable to fetch student results");
 
         const data = await res.json();
-        setResults(data.results || []);
+        const list: ResultDoc[] = data.results || [];
+        setResults(list);
+
+        // When only resultId was given, fill the labels from the loaded result
+        if (list[0]) {
+          setTerm((t) => t || list[0].term);
+          setSession((s) => s || list[0].session);
+          setStudentClass((c) => c || list[0].className);
+        }
       } catch (err) {
         if (err instanceof Error && err.name !== "AbortError") {
           setError(err.message);
@@ -381,7 +392,14 @@ export default function ResultsPage() {
   const downloadPDF = async () => {
     try {
       setDownloading(true);
-      const params = new URLSearchParams({ className: studentClass, session, term });
+
+      // Use resultId when we have it, plus the normal parameters
+      const params = new URLSearchParams();
+      if (resultId) params.set("resultId", resultId);
+      if (studentClass) params.set("studentClass", studentClass);
+      if (term) params.set("term", term);
+      if (session) params.set("session", session);
+
       const res = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/results/pdf?${params}`, {
         credentials: "include",
       });
@@ -390,13 +408,15 @@ export default function ResultsPage() {
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${studentClass}-${term}-${session}-results.pdf`;
+      a.download = resultId
+        ? `result-${resultId}.pdf`
+        : `${studentClass}-${term}-${session}-results.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error(err);
+      console.log(err);
       alert("PDF download failed");
     } finally {
       setDownloading(false);
@@ -436,11 +456,15 @@ export default function ResultsPage() {
             {/* Toolbar (hidden when printing) */}
             <div className="mb-6 flex flex-col justify-between gap-4 print:hidden md:flex-row">
               <div>
-                <h2 className="text-xl font-bold text-gray-800">Class Results</h2>
+                <h2 className="text-xl font-bold text-gray-800">
+                  {resultId ? "Student Result" : "Class Results"}
+                </h2>
                 <p className="mt-1 text-sm text-gray-500">
-                  {studentClass} / {term} / {session}
+                  {[studentClass, term, session].filter(Boolean).join(" / ")}
                 </p>
-                <p className="mt-1 text-sm text-gray-500">{results.length} student(s) found</p>
+                {!resultId && (
+                  <p className="mt-1 text-sm text-gray-500">{results.length} student(s) found</p>
+                )}
               </div>
               <div className="flex gap-3">
                 <button

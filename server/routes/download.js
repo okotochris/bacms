@@ -1,7 +1,6 @@
 // routes/resultsPdf.js
 const express = require("express");
 
-
 const router = express.Router();
 
 /* ------------------------------ Config (.env) ------------------------------ */
@@ -10,7 +9,7 @@ const FRONTEND_URL = process.env.FRONTEND_URL;
 // Public URL of THIS Express server, no trailing slash. e.g. https://api.bacms.com
 const API_URL = process.env.API_URL;
 // Path of the results page in the frontend
-const RESULT_PAGE_PATH = "/staff_dashboard/print-result/view-results"
+const RESULT_PAGE_PATH = "/staff_dashboard/print-result/view-results";
 // Puppeteer is heavy, so only allow a few PDFs at the same time
 const MAX_CONCURRENT = 2;
 /* -------------------------------------------------------------------------- */
@@ -23,11 +22,11 @@ function getBrowser() {
   if (!browserPromise) {
     browserPromise = import("puppeteer")
       .then(({ default: puppeteer }) =>
-    puppeteer.launch({
-    headless: true,
-    channel: "chrome", // uses your installed Google Chrome
-    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-    })
+        puppeteer.launch({
+          headless: true,
+          channel: "chrome", // uses your installed Google Chrome
+          args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+        })
       )
       .then((browser) => {
         browser.on("disconnected", () => {
@@ -54,19 +53,33 @@ process.on("SIGTERM", closeBrowser);
 process.on("SIGINT", closeBrowser);
 
 const clean = (value) => String(value || "").trim().slice(0, 100);
+const isObjectId = (value) => /^[a-f\d]{24}$/i.test(value);
 
 /**
- * GET /api/results/pdf?studentClass=...&term=...&session=...
+ * GET /api/results/pdf
+ *   Student:       ?resultId=...            (optionally with studentClass, term, session)
+ *   Staff / class: ?studentClass=...&term=...&session=...
+ *
+ * resultId is optional. When it is present it is passed to the results page,
+ * which loads that exact result. When it is absent, the normal
+ * studentClass + term + session parameters are used.
+ *
  * Add your auth middleware before the handler, e.g.
- *   router.get("/pdf", requireAuth, handler)
+ *   router.get("/results/pdf", requireAuth, handler)
  */
 router.get("/results/pdf", async (req, res) => {
+  const resultId = clean(req.query.resultId);
   const studentClass = clean(req.query.studentClass || req.query.className);
   const term = clean(req.query.term);
   const session = clean(req.query.session);
 
-  if (!studentClass || !term || !session) {
-    return res.status(400).json({ error: "className, term and session are required" });
+  if (resultId && !isObjectId(resultId)) {
+    return res.status(400).json({ error: "resultId is not valid" });
+  }
+  if (!resultId && (!studentClass || !term || !session)) {
+    return res
+      .status(400)
+      .json({ error: "Send resultId, or studentClass, term and session" });
   }
   if (!FRONTEND_URL || !API_URL) {
     return res.status(500).json({ error: "FRONTEND_URL and API_URL are not configured" });
@@ -77,9 +90,10 @@ router.get("/results/pdf", async (req, res) => {
 
   // The page Puppeteer opens: the same results page users see
   const target = new URL(RESULT_PAGE_PATH, FRONTEND_URL);
-  target.searchParams.set("studentClass", studentClass);
-  target.searchParams.set("term", term);
-  target.searchParams.set("session", session);
+  if (resultId) target.searchParams.set("resultId", resultId);
+  if (studentClass) target.searchParams.set("studentClass", studentClass);
+  if (term) target.searchParams.set("term", term);
+  if (session) target.searchParams.set("session", session);
 
   // Forward the logged-in user's cookies (they were sent to this server)
   const cookies = (req.headers.cookie || "")
@@ -137,7 +151,11 @@ router.get("/results/pdf", async (req, res) => {
       margin: { top: 0, right: 0, bottom: 0, left: 0 },
     });
 
-    const filename = `${studentClass}-${term}-${session}-results.pdf`.replace(/[^\w.-]+/g, "_");
+    const baseName =
+      studentClass && term && session
+        ? `${studentClass}-${term}-${session}-results`
+        : `result-${resultId}`;
+    const filename = `${baseName}.pdf`.replace(/[^\w.-]+/g, "_");
 
     res.set({
       "Content-Type": "application/pdf",
@@ -147,8 +165,9 @@ router.get("/results/pdf", async (req, res) => {
     });
     return res.end(pdf);
   } catch (error) {
-    console.error("PDF generation failed:", error);
-    return res.status(500).json({ error: "Unable to generate PDF" });
+    console.error("PDF generation failed:", error.message);
+  console.error("Page URL at failure:", page ? page.url() : "page never opened");
+  return res.status(500).json({ error: "Unable to generate PDF", detail: error.message });
   } finally {
     active--;
     if (page) await page.close().catch(() => {});

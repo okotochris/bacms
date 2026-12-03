@@ -311,8 +311,9 @@ router.get('/all_details', async(req, res)=>{
     try{
         const accademic = await Accademic.findOne()
         const grades = await Grading.find()
-      
-        res.status(200).json({accademic, grades})
+        const feeStructure = await FeeStructure.findOne()
+
+        res.status(200).json({accademic, grades, feeStructure})
     }catch(err){
         res.status(500).json({message:'server error'})
         console.log(err)
@@ -410,15 +411,22 @@ router.post('/account/profile', async (req, res) => {
 });
 
 router.get('/results', async(req, res)=>{
-  
+
   try {
-    const { studentClass, session, term } = req.query;
+    const { studentClass, session, term, resultId } = req.query;
     if (!studentClass || !session || !term) {
       return res.status(400).json({
         message: "Class, session and term are required",
       });
     }
-
+    if(resultId){
+      const result = await Result.findOne({_id:resultId})
+      return res.status(200).json({
+        success: true,
+        count: 1,
+        results: [result],
+      });
+    }
     const results = await Result.find({
       className:studentClass,
       session,
@@ -471,6 +479,7 @@ router.patch('/blacklist', async(req, res)=>{
     res.status(500).json({message:'server error'})
   }
 })
+
 //REMOVE STUDENT FROM BLACKLIST
 router.delete('/blacklist/:_id', async(req, res)=>{
   try{
@@ -487,9 +496,10 @@ router.delete('/blacklist/:_id', async(req, res)=>{
     res.status(500).json({message:"server error"})
   }
 })
+
 //GET STUDENT BASE ON CLASS
 router.get('/all-studentClass/:className', async (req, res)=>{
-  console.log(req.params)
+
   try{
     const {className} = req.params
     const student = await Student.find({className})
