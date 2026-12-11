@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import {Plus, Search, Users, UserCheck, UserX, Pencil, Trash2, Eye, } from "lucide-react";
+import {Plus, Search, Users, UserCheck, UserX, Trash2, Eye, } from "lucide-react";
 import Header from "../component/header";
 import Navigation from "../component/navigation";
 
@@ -147,6 +147,9 @@ export default function TeachersPage() {
   }
 
   async function deleteTeacher(_id: number) {
+    if(!confirm("Are you sure you want to delete this teacher?")) {
+      return
+    }
     try{
       if (confirm("Are you sure you want to delete this teacher?")) {
       const result = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/teacher/${_id}`, {
@@ -572,6 +575,7 @@ export default function TeachersPage() {
 
         </main>
       </div>
+      
     </div>
   );
 }
