@@ -512,4 +512,21 @@ router.get('/all-studentClass/:className', async (req, res)=>{
 
 })
 
+router.get('/check-student-id', async (req, res) => {
+  try {
+    const { studentId } = req.query;
+    if (!studentId) {
+      return res.status(400).json({ message: 'Student ID is required' });
+    }
+    const student = await Student.findOne({ studentId });
+    const exists = !!student;
+
+    return res.status(200).json({ exists });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to check student ID' });
+  }
+});
+
+
 module.exports = router

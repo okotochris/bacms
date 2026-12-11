@@ -127,7 +127,7 @@ function generateFourDigit(){
   setForm({...form, admissionNo:digit})
 }
 
-function generateRandomValue() {
+async function generateRandomValue() {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     const letterCode = Array.from({ length: 3 }, () => {
@@ -135,8 +135,14 @@ function generateRandomValue() {
     }).join('');
 
     const fourValue = Math.floor(1000 + Math.random() * 9000);
-    setForm((prev) => ({ ...prev, studentId: `BAC${fourValue}${letterCode}` }));
-
+    const studentId = `BAC${fourValue}${letterCode}`;
+    const result = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/student/check-student-id?studentId=${studentId}`);
+    const { exists } = await result.json();
+    if(exists) {
+      generateRandomValue()
+    } else {
+      setForm((prev) => ({ ...prev, studentId: studentId }));
+    }
   }
 
   const activeCount = students.filter(
@@ -208,7 +214,7 @@ function generateRandomValue() {
       address:'',
       dob:''
     });
-
+    setProfileUrl('')
     setShowModal(false);
    }catch(err){
     setMessage('server error')
