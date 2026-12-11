@@ -4,10 +4,10 @@
  */
 
 const SCORE_FIELDS = [
-  { key: "firstTest", label: "1st Test", max: 10 },
-  { key: "secondText", label: "2nd Test", max: 10 },
+  { key: "firstTest", label: "1st Test", max: 15 },
+  { key: "secondText", label: "2nd Test", max: 15 },
   { key: "ca", label: "CA", max: 10 },
-  { key: "exam", label: "Exam", max: 70 },
+  { key: "exam", label: "Exam", max: 60 },
 ];
 
 const CLASSES = ["JSS 1", "JSS 2", "JSS 3", "SS 1", "SS 2", "SS 3"];

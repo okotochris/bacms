@@ -93,10 +93,10 @@ const classes = [
 
 // Change the maximums to match your school's policy. They should add up to 100.
 const SCORE_FIELDS: { key: ScoreKey; label: string; max: number }[] = [
-  { key: "firstTest", label: "1st Test", max: 10 },
-  { key: "secondText", label: "2nd Test", max: 10 },
+  { key: "firstTest", label: "1st Test", max: 15 },
+  { key: "secondText", label: "2nd Test", max: 15 },
   { key: "ca", label: "CA", max: 10 },
-  { key: "exam", label: "Exam", max: 70 },
+  { key: "exam", label: "Exam", max: 60 },
 ];
 
 /* --------------------------------- Helpers ---------------------------------- */
