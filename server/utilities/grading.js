@@ -10,7 +10,24 @@ const SCORE_FIELDS = [
   { key: "exam", label: "Exam", max: 60 },
 ];
 
-const CLASSES = ["JSS 1", "JSS 2", "JSS 3", "SS 1", "SS 2", "SS 3"];
+const CLASSES =  [
+  "SS 3",
+  "SS 2",
+  "SS 1",
+  "JSS 3",
+  "JSS 2",
+  "JSS 1",
+  "BASIC 6",
+  "BASIC 5",
+  "BASIC 4",
+  "BASIC 3",
+  "BASIC 2",
+  "BASIC 1",
+  "NURSERY 3",
+  "NURSERY 2",
+  "NURSERY 1",
+  "PRE-NURSERY", // trailing space removed
+];
 const TERMS = ["First Term", "Second Term", "Third Term"];
 const SESSION_FORMAT = /^\d{4}\/\d{4}$/;
 

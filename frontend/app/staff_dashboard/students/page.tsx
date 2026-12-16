@@ -407,11 +407,9 @@ const handleEdit = async (e: React.FormEvent<HTMLFormElement>) => {
                   className="border  text-gray-800 border-gray-200 rounded-xl px-3 py-2 text-sm outline-none bg-white"
                 >
                   <option value="All">All Classes</option>
-                  <option value="JSS 1">JSS 1</option>
-                  <option value="JSS 2">JSS 2</option>
-                  <option value="JSS 3">JSS 3</option>
-                  <option value="SSS 1">SSS 1</option>
-                  <option value="SSS 2">SSS 2</option>
+                  {studentClass.map((item, i)=>(
+                    <option key={i} value={item}>{item}</option>
+                  ))}
                 </select>
 
                 <select

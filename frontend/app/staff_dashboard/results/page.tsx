@@ -70,7 +70,7 @@ type Notice = { type: "success" | "error"; text: string } | null;
 
 const API = process.env.NEXT_PUBLIC_URL ?? "";
 
-const sessions = ["2025/2026", "2026/2027"];
+const sessions = ["2025/2026", "2026/2027", "2027/2028"];
 const terms = ["First Term", "Second Term", "Third Term"];
 const classes = [
   "SS 3",
