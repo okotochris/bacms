@@ -20,7 +20,7 @@ import Header from "../component/header";
 const BASE_URL = process.env.NEXT_PUBLIC_URL;
 
 const OVERVIEW_URL = `${BASE_URL}/api/payment-history-feestructure`; // GET
-const FEE_STRUCTURE_URL = `${BASE_URL}/api/fee-structure`; // PUT { oldStudent, newStudent }
+const FEE_STRUCTURE_URL = `${BASE_URL}/api/fee-structure`; // PUT { feeStructure: FeeStructure[] }
 const FEES_URL = `${BASE_URL}/api/fees`; // POST create, POST /:id/payment
 const classStudentsUrl = (className: string) =>
   `${BASE_URL}/api/all-studentClass/${encodeURIComponent(className)}`; // GET
@@ -43,12 +43,36 @@ type StudentOption = {
   studentId?: string;
 };
 
+// One entry per class group. className here is the GROUP name:
+// "Nursery" | "Basic" | "Junior" | "Senior"
 type FeeStructure = {
+  className: string;
   oldStudent: number;
   newStudent: number;
 };
 
 type StudentType = "" | "old" | "new";
+
+const FEE_GROUPS = ["Nursery", "Basic", "Junior", "Senior"] as const;
+type FeeGroup = (typeof FEE_GROUPS)[number];
+
+const GROUP_DESCRIPTION: Record<FeeGroup, string> = {
+  Nursery: "Pre Nursery, Nursery 1 - 3",
+  Basic: "Basic 1 - 6",
+  Junior: "JSS 1 - 3",
+  Senior: "SS 1 - 3",
+};
+
+// Maps a class like "JSS 2" to its fee group ("Junior")
+const getClassGroup = (className: string): FeeGroup | null => {
+  const name = className.trim().toUpperCase();
+  if (!name) return null;
+  if (name.includes("NURSERY")) return "Nursery"; // PRE NURSERY, NURSERY 1-3
+  if (name.startsWith("BASIC")) return "Basic";
+  if (name.startsWith("JSS")) return "Junior";
+  if (name.startsWith("SS")) return "Senior";
+  return null;
+};
 
 const studentClass = [
   "PRE NURSERY",
@@ -68,7 +92,19 @@ const studentClass = [
   "SS 2",
   "SS 3",
 ];
+const session = [
+  "2025/2026",
+  "2026/2027",
+  "2027/2028",
+  "2028/2029",
+  "2029/2030",
+  "2030/2031",
+  "2031/2032",
+  "2032/2033",
+  "2033/2034",
+  "2034/2035",
 
+]
 const TERMS = ["First Term", "Second Term", "Third Term"];
 
 const METHODS = [
@@ -103,6 +139,16 @@ const mapFee = (raw: any, index = 0): FeeRecord => ({
   amountPaid: Number(raw.amountPaid || 0),
 });
 
+// Turns what the backend sends into a clean FeeStructure[]
+const mapStructure = (raw: any): FeeStructure[] => {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item: any) => ({
+    className: String(item?.className || ""),
+    oldStudent: Number(item?.oldStudent || 0),
+    newStudent: Number(item?.newStudent || 0),
+  }));
+};
+
 const readError = async (res: Response, fallback: string) => {
   try {
     const data = await res.json();
@@ -111,6 +157,15 @@ const readError = async (res: Response, fallback: string) => {
     return fallback;
   }
 };
+
+type StructureForm = Record<FeeGroup, { oldStudent: string; newStudent: string }>;
+
+const emptyStructureForm = (): StructureForm => ({
+  Nursery: { oldStudent: "", newStudent: "" },
+  Basic: { oldStudent: "", newStudent: "" },
+  Junior: { oldStudent: "", newStudent: "" },
+  Senior: { oldStudent: "", newStudent: "" },
+});
 
 const emptyForm = {
   className: "",
@@ -126,10 +181,7 @@ export default function FeesPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [fees, setFees] = useState<FeeRecord[]>([]);
-  const [feeStructure, setFeeStructure] = useState<FeeStructure>({
-    oldStudent: 0,
-    newStudent: 0,
-  });
+  const [feeStructure, setFeeStructure] = useState<FeeStructure[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
@@ -140,7 +192,7 @@ export default function FeesPage() {
 
   // Fee structure modal
   const [showStructureModal, setShowStructureModal] = useState(false);
-  const [structureForm, setStructureForm] = useState({ oldStudent: "", newStudent: "" });
+  const [structureForm, setStructureForm] = useState<StructureForm>(emptyStructureForm());
   const [structureError, setStructureError] = useState("");
   const [structureLoading, setStructureLoading] = useState(false);
 
@@ -160,6 +212,30 @@ export default function FeesPage() {
   const [feeError, setFeeError] = useState("");
   const [feeLoading, setFeeLoading] = useState(false);
 
+  /* ------------------------ Fee structure lookups -------------------------- */
+  // Finds the fee for a class (e.g. "JSS 2" -> Junior) and student type
+  const getFee = (className: string, type: "old" | "new"): number => {
+    const group = getClassGroup(className);
+    if (!group) return 0;
+
+    const entry = feeStructure.find(
+      (item) => item.className.trim().toLowerCase() === group.toLowerCase()
+    );
+    if (!entry) return 0;
+
+    return type === "old" ? entry.oldStudent : entry.newStudent;
+  };
+
+  // Groups that still have no old/new fee set
+  const missingGroups = FEE_GROUPS.filter((group) => {
+    const entry = feeStructure.find(
+      (item) => item.className.trim().toLowerCase() === group.toLowerCase()
+    );
+    return !entry || !(entry.oldStudent > 0) || !(entry.newStudent > 0);
+  });
+
+  const structureSet = missingGroups.length === 0;
+
   /* ----------------------------- Load overview ----------------------------- */
   useEffect(() => {
     const controller = new AbortController();
@@ -178,13 +254,9 @@ export default function FeesPage() {
 
         const data = await res.json();
 
+        // Handles both { feeStructure: [...] } and { feeStructure: { feeStructure: [...] } }
         const structure = data?.feeStructure?.feeStructure ?? data?.feeStructure;
-        if (structure) {
-          setFeeStructure({
-            oldStudent: Number(structure.oldStudent || 0),
-            newStudent: Number(structure.newStudent || 0),
-          });
-        }
+        setFeeStructure(mapStructure(structure));
 
         const history = Array.isArray(data?.history) ? data.history : [];
         setFees(history.map(mapFee));
@@ -271,22 +343,54 @@ export default function FeesPage() {
 
   /* --------------------------- Set fee structure --------------------------- */
   const openStructureModal = () => {
-    setStructureForm({
-      oldStudent: feeStructure.oldStudent ? String(feeStructure.oldStudent) : "",
-      newStudent: feeStructure.newStudent ? String(feeStructure.newStudent) : "",
+    const form = emptyStructureForm();
+
+    FEE_GROUPS.forEach((group) => {
+      const entry = feeStructure.find(
+        (item) => item.className.trim().toLowerCase() === group.toLowerCase()
+      );
+      if (entry) {
+        form[group] = {
+          oldStudent: entry.oldStudent ? String(entry.oldStudent) : "",
+          newStudent: entry.newStudent ? String(entry.newStudent) : "",
+        };
+      }
     });
+
+    setStructureForm(form);
     setStructureError("");
     setShowStructureModal(true);
+  };
+
+  const updateStructureField = (
+    group: FeeGroup,
+    field: "oldStudent" | "newStudent",
+    value: string
+  ) => {
+    setStructureError("");
+    setStructureForm((previous) => ({
+      ...previous,
+      [group]: { ...previous[group], [field]: value },
+    }));
   };
 
   const saveStructure = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const oldStudent = Number(structureForm.oldStudent);
-    const newStudent = Number(structureForm.newStudent);
+    const payload: FeeStructure[] = FEE_GROUPS.map((group) => ({
+      className: group,
+      oldStudent: Number(structureForm[group].oldStudent),
+      newStudent: Number(structureForm[group].newStudent),
+    }));
 
-    if (!(oldStudent > 0) || !(newStudent > 0)) {
-      setStructureError("Enter a fee amount for both old and new students.");
+    const invalid = payload.find(
+      (item) => !(item.oldStudent > 0) || !(item.newStudent > 0)
+    );
+
+    if (invalid) {
+      setStructureError(
+        `Enter a fee amount for both old and new students in ${invalid.className}.`
+      );
       return;
     }
 
@@ -298,12 +402,12 @@ export default function FeesPage() {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ oldStudent, newStudent }),
+        body: JSON.stringify({ feeStructure: payload }),
       });
 
       if (!res.ok) throw new Error(await readError(res, "Unable to save fee structure"));
 
-      setFeeStructure({ oldStudent, newStudent });
+      setFeeStructure(payload);
       setShowStructureModal(false);
       setNotice("Fee structure saved. It applies to new fee records.");
     } catch (err) {
@@ -396,13 +500,11 @@ export default function FeesPage() {
     setShowFeeModal(false);
   };
 
-  // The amount comes from the fee structure for the chosen student type
-  const selectedAmount =
-    newFee.studentType === "old"
-      ? feeStructure.oldStudent
-      : newFee.studentType === "new"
-      ? feeStructure.newStudent
-      : 0;
+  // The amount comes from the fee structure for the chosen class group + student type
+  const selectedGroup = getClassGroup(newFee.className);
+  const selectedAmount = newFee.studentType
+    ? getFee(newFee.className, newFee.studentType)
+    : 0;
 
   const handleAddFee = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -414,7 +516,9 @@ export default function FeesPage() {
     if (!selected) return setFeeError("Select a student.");
     if (!newFee.studentType) return setFeeError("Choose Old Student or New Student.");
     if (!(selectedAmount > 0))
-      return setFeeError("No fee is set for this student type. Set the fee structure first.");
+      return setFeeError(
+        `No fee is set for ${selectedGroup || "this class"} ${newFee.studentType} students. Set the fee structure first.`
+      );
     if (paid < 0 || paid > selectedAmount)
       return setFeeError("Initial payment cannot be more than the total fee.");
 
@@ -467,8 +571,6 @@ export default function FeesPage() {
       setFeeLoading(false);
     }
   };
-
-  const structureSet = feeStructure.oldStudent > 0 && feeStructure.newStudent > 0;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -531,7 +633,9 @@ export default function FeesPage() {
             <div className="mb-6 flex flex-col gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4 text-sm text-orange-800 sm:flex-row sm:items-center sm:justify-between">
               <span className="flex items-start gap-2">
                 <AlertCircle size={17} className="mt-0.5 shrink-0" />
-                The fee for old and new students has not been set yet.
+                {missingGroups.length === FEE_GROUPS.length
+                  ? "The fees for old and new students have not been set yet."
+                  : `Fees are not fully set for: ${missingGroups.join(", ")}.`}
               </span>
               <button
                 onClick={openStructureModal}
@@ -753,7 +857,7 @@ export default function FeesPage() {
       {/* Fee structure modal */}
       {showStructureModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-lg font-bold text-gray-900">Fee Structure</h2>
               <button
@@ -764,40 +868,56 @@ export default function FeesPage() {
               </button>
             </div>
 
-            <form onSubmit={saveStructure} className="space-y-4">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Old Student Fee (₦)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={structureForm.oldStudent}
-                  onChange={(e) =>
-                    setStructureForm({ ...structureForm, oldStudent: e.target.value })
-                  }
-                  placeholder="Enter Amount"
-                  className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-indigo-500"
-                />
-              </div>
+            <form onSubmit={saveStructure} className="space-y-5">
+              {FEE_GROUPS.map((group) => (
+                <div
+                  key={group}
+                  className="rounded-lg border border-gray-100 bg-gray-50 p-4"
+                >
+                  <div className="mb-3">
+                    <p className="font-semibold text-gray-900">{group}</p>
+                    <p className="text-xs text-gray-500">
+                      {GROUP_DESCRIPTION[group]}
+                    </p>
+                  </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  New Student Fee (₦)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={structureForm.newStudent}
-                  onChange={(e) =>
-                    setStructureForm({ ...structureForm, newStudent: e.target.value })
-                  }
-                  placeholder="Enter Amount"
-                  className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-indigo-500"
-                />
-              </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-gray-700">
+                        Old Student (₦)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        required
+                        value={structureForm[group].oldStudent}
+                        onChange={(e) =>
+                          updateStructureField(group, "oldStudent", e.target.value)
+                        }
+                        placeholder="Amount"
+                        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-gray-700">
+                        New Student (₦)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        required
+                        value={structureForm[group].newStudent}
+                        onChange={(e) =>
+                          updateStructureField(group, "newStudent", e.target.value)
+                        }
+                        placeholder="Amount"
+                        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
 
               <p className="text-xs text-gray-400">
                 Changing these amounts only affects fee records you create afterwards.
@@ -971,6 +1091,11 @@ export default function FeesPage() {
                     </option>
                   ))}
                 </select>
+                {selectedGroup && (
+                  <p className="mt-1.5 text-xs text-gray-400">
+                    Fee group: {selectedGroup}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1009,10 +1134,9 @@ export default function FeesPage() {
                 <div className="flex items-center gap-3">
                   {(["old", "new"] as const).map((type) => {
                     const selected = newFee.studentType === type;
-                    const amount =
-                      type === "old"
-                        ? feeStructure.oldStudent
-                        : feeStructure.newStudent;
+                    const amount = newFee.className
+                      ? getFee(newFee.className, type)
+                      : 0;
 
                     return (
                       <button
@@ -1034,7 +1158,11 @@ export default function FeesPage() {
                             selected ? "text-indigo-100" : "text-gray-400"
                           }`}
                         >
-                          {amount > 0 ? money(amount) : "Not set"}
+                          {!newFee.className
+                            ? "Select a class"
+                            : amount > 0
+                            ? money(amount)
+                            : "Not set"}
                         </span>
                       </button>
                     );
@@ -1073,15 +1201,20 @@ export default function FeesPage() {
                   <label className="mb-2 block text-sm font-medium text-gray-700">
                     Session
                   </label>
-                  <input
+                  <select
                     required
                     value={newFee.session}
                     onChange={(e) =>
                       setNewFee({ ...newFee, session: e.target.value })
                     }
-                    placeholder="2025/2026"
+                  
                     className="w-full rounded-lg border border-gray-200 px-4 py-3 outline-none focus:border-indigo-500"
-                  />
+                  >
+                    <option value="">Select Session</option>
+                    {session.map((item, i)=>(
+                      <option key={i} value={item}>{item}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 

@@ -19,7 +19,7 @@ router.get('/dashboard', async(req, res)=>{
     try{
         const students = await Student.find()
         const results = await Result.countDocuments()
-        const payments = await PaymentHistory.find().limit(5).sort({createdAt:-1})
+        const payments = await PaymentHistory.find()
         res.status(200).json({students, payments, results, message:'successfull'})
 
     }catch(err){
@@ -192,7 +192,6 @@ router.patch('/student', upload.single('profileImage'), async (req, res) => {
   }
 });
 
-
 router.get('/student-result/:className', async(req, res)=>{
      try{
         const {className} = req.params
@@ -311,7 +310,7 @@ router.get('/all_details', async(req, res)=>{
     try{
         const accademic = await Accademic.findOne()
         const grades = await Grading.find()
-        const feeStructure = await FeeStructure.findOne()
+        const feeStructure = await FeeStructure.find()
 
         res.status(200).json({accademic, grades, feeStructure})
     }catch(err){

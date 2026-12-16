@@ -29,7 +29,24 @@ type Student = {
   dob:string
   status: "Active" | "Inactive";
 };
-
+const studentClass = [
+  "PRE NURSERY",
+  "NURSERY 1",
+  "NURSERY 2",
+  "NURSERY 3",
+  "BASIC 1",
+  "BASIC 2",
+  "BASIC 3",
+  "BASIC 4",
+  "BASIC 5",
+  "BASIC 6",
+  "JSS 1",
+  "JSS 2",
+  "JSS 3",
+  "SS 1",
+  "SS 2",
+  "SS 3",
+];
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -898,14 +915,7 @@ const handleEdit = async (e: React.FormEvent<HTMLFormElement>) => {
                             }
                             className="w-full mt-2 p-3 border border-gray-200 rounded-xl outline-none focus:border-indigo-500 bg-white"
                           >
-                            {[
-                              'SS 3', 'SS 2', 'SS 1',
-                              'JSS 3', 'JSS 2', 'JSS 1',
-                              'BASIC 6', 'BASIC 5', 'BASIC 4',
-                              'BASIC 3', 'BASIC 2', 'BASIC 1',
-                              'NURSERY 3', 'NURSERY 2',
-                              'NURSERY 1', 'PRE NURSERY'
-                            ].map((item, i) => (
+                            {studentClass.map((item, i) => (
                               <option key={i} value={item}>{item}</option>
                             ))}
                           </select>

@@ -69,7 +69,7 @@ export default function Navigation({active, setActive, sidebarOpen, setSidebarOp
       label: "FINANCE",
       items: [
         { name: "School Fees", icon: Wallet, link: "/staff_dashboard/fees" },
-        { name: "Payments", icon: CreditCard, link: "/staff_dashboard/payments" },
+        //{ name: "Payments", icon: CreditCard, link: "/staff_dashboard/payments" },
       //{ name: "Fee Structure", icon: Receipt, link: "/staff_dashboard/fee-structure" },
       ],
     },

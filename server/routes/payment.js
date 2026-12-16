@@ -140,7 +140,7 @@ router.post("/fees/:id/payment", requireAuth, async (req, res) => {
 
 router.get('/payment-history-feestructure', async(req, res)=>{
     try{
-        const feeStructure = await FeeStructure.findOne()
+        const feeStructure = await FeeStructure.find()
         const history = await Fee.find()
         res.status(200).json({feeStructure, history})
     }catch(err){
@@ -151,7 +151,7 @@ router.get('/payment-history-feestructure', async(req, res)=>{
 
 router.post('/feeStructure', async(req, res)=>{
     try{
-        const feeStructure = await FeeStructure.findOne()
+        const feeStructure = await FeeStructure.findOne({className:req.body.className})
 
         if(feeStructure){
             await FeeStructure.findOneAndUpdate({_id:feeStructure._id}, {

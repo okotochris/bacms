@@ -22,7 +22,9 @@ type Payment = {
   status: string;
   createdAt: string;
   studentClass: string;
-  outstandingFees:number;
+  amountPaid:string;
+  studentName:string
+  className:string
 };
 type Student = {
   id: string;
@@ -53,6 +55,7 @@ export default function Dashboard() {
             const {students, payments, results, message} = await result.json()
             setStudent(students)
             setPayments(payments)
+            console.log(payments)
             setResults(results)
             setMessage(message)
         }catch(err){
@@ -65,7 +68,7 @@ export default function Dashboard() {
   }, [])
 
   //CALCULATE TOTAL REVENUE AND OUTSTANDING FEES
-  const totalRevenue = payments.reduce((acc, payment) => acc + parseFloat(payment.amount.replace(/[^0-9.-]+/g,"")), 0);
+  const totalRevenue = payments.reduce((acc, payment) => acc + parseFloat(payment.amountPaid), 0);
   const outstandingFees = student.reduce((acc, student) => acc + Number(student.outstandingFees || 0), 0);
   const stats = [
   {
@@ -293,11 +296,11 @@ export default function Dashboard() {
                     {payments.map((payment) => (
                       <tr key={payment.id} className="border-t border-slate-50 hover:bg-slate-50/70">
                         <td className="px-5 py-4">
-                          <p className="text-xs font-semibold text-slate-800">{payment.name}</p>
+                          <p className="text-xs font-semibold text-slate-800">{payment.studentName}</p>
                           <p className="mt-1 text-[10px] text-slate-400">{payment.id}</p>
                         </td>
-                        <td className="px-5 py-4 text-xs text-slate-500">{payment.studentClass}</td>
-                        <td className="px-5 py-4 text-xs font-semibold text-slate-800">{payment.amount}</td>
+                        <td className="px-5 py-4 text-xs text-slate-500">{payment.className}</td>
+                        <td className="px-5 py-4 text-xs font-semibold text-slate-800">{payment.amountPaid}</td>
                         <td className="px-5 py-4 text-xs text-slate-500">{payment.createdAt}</td>
                         <td className="px-5 py-4">
                           <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${

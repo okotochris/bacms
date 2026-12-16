@@ -123,16 +123,22 @@ function checkGrades(list: Grade[]): string | null {
 }
 
 /* ---------------------------------- Page ------------------------------------ */
-
+type Fee = {
+  className: string;
+  oldStudent: number;
+  newStudent: number;
+};
 export default function SettingsPage() {
   const router = useRouter();
 
   const [active, setActive] = useState("Academic");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("academic");
-  const [fee, setFee] = useState({
+  const [fee, setFee] = useState<Fee[]>([])
+  const [feeStructure, setFeeStructure] = useState({
+    className:'',
     oldStudent:0,
-    newStudent:0,
+    newStudent:0
   })
   const [academic, setAcademic] = useState<Academic>(EMPTY_ACADEMIC);
   const [grades, setGrades] = useState<Grade[]>([]);
@@ -145,7 +151,27 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState<Notice>(null);
 
   /* ------------------------------ Load details -------------------------------- */
+  async function load() {
+      try {
+        const res = await fetch(`${API}/api/all_details`);
+        if (!res.ok) throw new Error("Failed to load");
 
+        const data = await res.json();
+        setGrades(
+          (data.grades ?? []).map((g: Omit<Grade, "id">, i: number) => ({
+            ...g,
+            id: i + 1,
+          }))
+        );
+        setAcademic({ ...EMPTY_ACADEMIC, ...(data.accademic ?? {}) });
+        setFee(data.feeStructure)
+      } catch (err) {
+        console.error(err);
+        setLoadError("Could not load settings. Please refresh the page.");
+      } finally {
+        setLoading(false);
+      }
+    }
   useEffect(() => {
     const saved = sessionStorage.getItem("user");
     if (!saved) {
@@ -175,32 +201,7 @@ export default function SettingsPage() {
      confirmPassword: user.newPassword ?? "",
     });
 
-    async function load() {
-      try {
-        const res = await fetch(`${API}/api/all_details`);
-        if (!res.ok) throw new Error("Failed to load");
-
-        const data = await res.json();
-        setGrades(
-          (data.grades ?? []).map((g: Omit<Grade, "id">, i: number) => ({
-            ...g,
-            id: i + 1,
-          }))
-        );
-        setAcademic({ ...EMPTY_ACADEMIC, ...(data.accademic ?? {}) });
-        setFee({
-          oldStudent: data.feeStructure?.oldStudent ?? 0,
-          newStudent: data.feeStructure?.newStudent ?? 0,
-        })
-       
-        
-      } catch (err) {
-        console.error(err);
-        setLoadError("Could not load settings. Please refresh the page.");
-      } finally {
-        setLoading(false);
-      }
-    }
+  
 
     load();
   }, [router]);
@@ -373,12 +374,18 @@ export default function SettingsPage() {
       const result = await fetch(`${API}/api/feeStructure`, {
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(fee)
+      body:JSON.stringify(feeStructure)
     })
     if(!result.ok){
       setNotice({ type: "error", text: "Something went wrong try again" });
       return
     }
+    load()
+    setFeeStructure({
+      className:'',
+      oldStudent:0,
+      newStudent:0
+    })
     setNotice({ type: "success", text: "Fee structure updated successfully" });
     }catch(err){
       console.log(err)
@@ -632,51 +639,188 @@ export default function SettingsPage() {
 
                {/* FEE settings */}
               {!loading && !loadError && tab === "fee" && (
-                <form
-                  onSubmit={saveFees}
-                  className="rounded-xl border border-gray-100 bg-white shadow-sm"
-                >
-                  <SectionHeading
-                    title="Fee Settings"
-                    description="Customize the school fees set old fee and new fee for old and new student."
-                  />
+<form
+  onSubmit={saveFees}
+  className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+>
+  <SectionHeading
+    title="Fee Settings"
+    description="Manage school fees for existing and newly admitted students across different class levels."
+  />
 
-                  <div className="p-6">
-                    
-                    <div className="flex flex-col gap-4">
-                      <div className="flex gap-3 items-center">
-                        <label> Old Student Fees:</label>
-                          <input
-                            type="number"
-                            value={fee.oldStudent}
-                            onChange={(e)=>setFee({...fee, oldStudent:Number(e.target.value)})}
-                             required 
-                            className="max-w-40 rounded-lg border border-gray-200 px-3 py-2  text-gray-900"
-                          />
-                            
-                      </div>
-                      <div className="flex gap-3 items-center">
-                        <label> New Student Fees:</label>
-                          <input
-                            type="number"
-                            value={fee.newStudent}
-                            onChange={(e)=>setFee({...fee, newStudent:Number(e.target.value)})}
-                             required 
-                            className="w-40 rounded-lg border border-gray-200 px-3 py-2  text-gray-900"
-                          />
-                            
-                      </div>
-                                
-                    </div>
+  <div className="space-y-8 p-5 sm:p-6">
 
-                    <p className="mt-4 text-xs text-gray-500">
-                      Ensure grade ranges do not overlap and cover the scores
-                      from 0 to 100.
-                    </p>
-                  </div>
+    {/* Existing Fee Structures */}
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-gray-900">
+            Current Fee Structure
+          </h3>
+          <p className="mt-1 text-xs text-gray-500">
+            Overview of the fees assigned to each class.
+          </p>
+        </div>
+        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+          {fee?.length || 0} Classes
+        </span>
+      </div>
 
-                  <SaveButton saving={saving === "Save fees"} />
-                </form>
+      {fee && fee.length > 0 ? (
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="w-full min-w-[500px] text-sm">
+            <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="px-5 py-4">Class</th>
+                <th className="px-5 py-4">Old Student</th>
+                <th className="px-5 py-4">New Student</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-gray-100">
+              {fee.map((item, i) => (
+                <tr key={i} className="transition hover:bg-gray-50">
+                  <td className="px-5 py-4 font-semibold text-gray-900">
+                    {item.className}
+                  </td>
+                  <td className="px-5 py-4 text-gray-600">
+                    ₦{Number(item.oldStudent).toLocaleString("en-NG")}
+                  </td>
+                  <td className="px-5 py-4 font-medium text-gray-900">
+                    ₦{Number(item.newStudent).toLocaleString("en-NG")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-10 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-gray-400 shadow-sm">
+            <i className="lucide lucide-wallet" />
+          </div>
+          <p className="text-sm font-medium text-gray-700">
+            No fee structure available
+          </p>
+          <p className="mt-1 text-xs text-gray-500">
+            Add your first class fee structure below.
+          </p>
+        </div>
+      )}
+    </div>
+
+    {/* Add Fee Structure */}
+    <div className="border-t border-gray-100 pt-7">
+      <div className="mb-5">
+        <h3 className="text-sm font-semibold text-gray-900">
+          Add / Update Fee Structure
+        </h3>
+        <p className="mt-1 text-xs text-gray-500">
+          Set the fees applicable to new and returning students.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+
+        {/* Class */}
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Select Class <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={feeStructure.className}
+            onChange={(e) =>
+              setFeeStructure({
+                ...feeStructure,
+                className: e.target.value,
+              })
+            }
+            required
+            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="">Select a class</option>
+            <option value="Nursery">Nursery</option>
+            <option value="Basic">Basic</option>
+            <option value="Junior">Junior</option>
+            <option value="Senior">Senior</option>
+          </select>
+        </div>
+
+        {/* Old Student */}
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            Returning Student Fee <span className="text-red-500">*</span>
+          </label>
+          <div className="flex items-center rounded-xl border border-gray-200 bg-white px-3 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+            <span className="text-sm font-medium text-gray-400">₦</span>
+            <input
+              type="number"
+              min="0"
+              value={feeStructure.oldStudent ?? ""}
+              onChange={(e) =>
+                setFeeStructure({
+                  ...feeStructure,
+                  oldStudent: Number(e.target.value),
+                })
+              }
+              required
+              placeholder="0.00"
+              className="w-full border-0 bg-transparent px-3 py-3 text-sm text-gray-900 outline-none focus:ring-0"
+            />
+          </div>
+        </div>
+
+        {/* New Student */}
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-700">
+            New Student Fee <span className="text-red-500">*</span>
+          </label>
+          <div className="flex items-center rounded-xl border border-gray-200 bg-white px-3 transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+            <span className="text-sm font-medium text-gray-400">₦</span>
+            <input
+              type="number"
+              min="0"
+              value={feeStructure.newStudent ?? ""}
+              onChange={(e) =>
+                setFeeStructure({
+                  ...feeStructure,
+                  newStudent: Number(e.target.value),
+                })
+              }
+              required
+              placeholder="0.00"
+              className="w-full border-0 bg-transparent px-3 py-3 text-sm text-gray-900 outline-none focus:ring-0"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-start gap-2 rounded-lg bg-blue-50 p-3">
+        <svg
+          className="mt-0.5 h-4 w-4 shrink-0 text-blue-600"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 9v3m0 4h.01M10.29 3.86l-8.1 14A2 2 0 003.92 21h16.16a2 2 0 001.73-3.14l-8.1-14a2 2 0 00-3.42 0z"
+          />
+        </svg>
+        <p className="text-xs leading-5 text-blue-700">
+          Returning student fees apply to students already enrolled in the
+          school, while new student fees apply to newly admitted students.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div className="flex justify-end border-t border-gray-100 bg-gray-50 px-5 py-4 sm:px-6">
+    <SaveButton saving={saving === "Save fees"} />
+  </div>
+</form>
               )}
 
               {/* Account and security */}

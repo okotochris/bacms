@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const feeStructureSchema = mongoose.Schema({
-   
+        className: String,
         oldStudent:Number,
         newStudent:Number,
     
