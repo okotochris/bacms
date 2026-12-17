@@ -41,7 +41,7 @@ mongodb.connect(URI)
   .then(() => {
     console.log('Connected to MongoDB')
     Result.updateMany(
-  { session: '2025/026' },
+  { session: '2025/2026' },
     { $set: { session: '2026/2027' } }
   ).then(result=>{
     console.log("updated")
