@@ -15,6 +15,45 @@ const fs = require('fs/promises');
 
 const router = express.Router()
 
+router.get('/check-duplicates', async (req, res) => {
+  try {
+    const duplicates = await Result.aggregate([
+      {
+        $group: {
+          _id: {
+            studentId: '$studentId',
+            className: '$className',
+            session: '$session',
+            term: '$term'
+          },
+          count: { $sum: 1 },
+          records: { $push: '$$ROOT' }
+        }
+      },
+      {
+        $match: { count: { $gt: 1 } }
+      },
+      {
+        $project: {
+          studentId: '$_id.studentId',
+          className: '$_id.className',
+          session: '$_id.session',
+          term: '$_id.term',
+          duplicateCount: '$count',
+          records: 1
+        }
+      }
+    ]);
+
+    res.json({
+      totalDuplicateGroups: duplicates.length,
+      duplicates
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 
 router.get('/dashboard', async(req, res)=>{
     try{

@@ -38,10 +38,7 @@ const PORT = process.env.PORT || 8080
 
 const URI = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/bacmsdb'
 mongodb.connect(URI)
-  .then(() => {
-    console.log('Connected to MongoDB')
-   Result.deleteMany({className:'SS 3', status:'Published'})
-  }).then(result=>console.log('deleted'))
+  .then(() => console.log('Connected to MongoDB'))
   .catch(err => console.error('Could not connect to MongoDB', err));
 
 app.use('/api', staff)
