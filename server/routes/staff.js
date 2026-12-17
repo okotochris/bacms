@@ -16,7 +16,7 @@ const fs = require('fs/promises');
 const router = express.Router()
 
 
-router.post('/migrate-results', async (req, res) => {
+router.get('/migrate-results', async (req, res) => {
   try {
     const OLD_SESSION = '2025/2026';
     const NEW_SESSION = '2026/2027';
