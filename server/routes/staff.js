@@ -16,6 +16,7 @@ const fs = require('fs/promises');
 const router = express.Router()
 
 
+
 router.get('/migrate-results', async (req, res) => {
   try {
     const OLD_SESSION = '2025/2026';
@@ -35,6 +36,58 @@ router.get('/migrate-results', async (req, res) => {
       errors: []
     };
 
+    // PREVIEW MODE
+    if (!confirm) {
+      for (const oldResult of oldResults) {
+        const existingResult = await Result.findOne({
+          studentId: oldResult.studentId,
+          className: oldResult.className,
+          session: NEW_SESSION,
+          term: oldResult.term
+        });
+
+        if (!existingResult) {
+          report.updated++;
+        } else {
+          report.merged++;
+
+          const existingSubjects = new Set(
+            existingResult.subject.map(s =>
+              s.subjectName.trim().toLowerCase()
+            )
+          );
+
+          const conflicts = oldResult.subject
+            .filter(s => existingSubjects.has(
+              s.subjectName.trim().toLowerCase()
+            ))
+            .map(s => s.subjectName);
+
+          if (conflicts.length) {
+            report.subjectConflicts.push({
+              studentId: oldResult.studentId,
+              studentName: oldResult.studentName,
+              className: oldResult.className,
+              term: oldResult.term,
+              duplicateSubjects: conflicts
+            });
+          }
+        }
+      }
+
+      return res.send(`
+        <h2>Migration Preview</h2>
+        <pre>${JSON.stringify(report, null, 2)}</pre>
+        <p>Review the report before proceeding.</p>
+        <a href="?confirm=true"
+           onclick="return confirm('Are you sure you want to migrate these results?')"
+           style="display:inline-block;padding:12px 20px;background:#096CCE;color:white;text-decoration:none;border-radius:6px">
+           Execute Migration
+        </a>
+      `);
+    }
+
+    // EXECUTION MODE
     for (const oldResult of oldResults) {
       try {
         const existingResult = await Result.findOne({
@@ -44,28 +97,23 @@ router.get('/migrate-results', async (req, res) => {
           term: oldResult.term
         });
 
-        // No result exists in the new session.
-        // Simply update the old document.
+        // No existing result: update session directly.
         if (!existingResult) {
-          if (confirm) {
-            await Result.updateOne(
-              {
-                _id: oldResult._id,
-                session: OLD_SESSION
-              },
-              {
-                $set: { session: NEW_SESSION }
-              }
-            );
+          const result = await Result.updateOne(
+            { _id: oldResult._id, session: OLD_SESSION },
+            { $set: { session: NEW_SESSION } }
+          );
+
+          if (result.modifiedCount === 1) {
+            report.updated++;
           }
 
-          report.updated++;
           continue;
         }
 
-        // A result already exists.
-        // Merge the subject arrays.
+        // Existing result: merge subjects.
         const mergedSubjects = [...existingResult.subject];
+
         const subjectNames = new Set(
           mergedSubjects.map(s =>
             s.subjectName.trim().toLowerCase()
@@ -78,7 +126,6 @@ router.get('/migrate-results', async (req, res) => {
           const name = subject.subjectName.trim().toLowerCase();
 
           if (subjectNames.has(name)) {
-            // Keep the existing new-session subject.
             conflicts.push(subject.subjectName);
             continue;
           }
@@ -86,8 +133,6 @@ router.get('/migrate-results', async (req, res) => {
           mergedSubjects.push(subject);
           subjectNames.add(name);
         }
-
-        report.merged++;
 
         if (conflicts.length) {
           report.subjectConflicts.push({
@@ -97,21 +142,26 @@ router.get('/migrate-results', async (req, res) => {
             term: oldResult.term,
             duplicateSubjects: conflicts
           });
+
+          // Preserve the old document for manual review.
+          // Do not delete potentially important scores.
+          continue;
         }
 
-        if (confirm) {
-          // Update the destination document first.
-          await Result.updateOne(
-            { _id: existingResult._id },
-            { $set: { subject: mergedSubjects } }
-          );
+        // Save merged subjects first.
+        await Result.updateOne(
+          { _id: existingResult._id },
+          { $set: { subject: mergedSubjects } }
+        );
 
-          // Delete old document only after successful merge.
-          await Result.deleteOne({
-            _id: oldResult._id,
-            session: OLD_SESSION
-          });
+        // Delete old document after successful merge.
+        const deletion = await Result.deleteOne({
+          _id: oldResult._id,
+          session: OLD_SESSION
+        });
 
+        if (deletion.deletedCount === 1) {
+          report.merged++;
           report.deleted++;
         }
 
@@ -123,20 +173,22 @@ router.get('/migrate-results', async (req, res) => {
       }
     }
 
-    res.json({
-      success: true,
-      mode: confirm ? 'Migration completed' : 'Preview only',
-      report
-    });
+    return res.send(`
+      <h2>Migration Completed</h2>
+      <pre>${JSON.stringify(report, null, 2)}</pre>
+      <a href="/migrate-results">Check remaining old results</a>
+    `);
 
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       success: false,
       message: error.message
     });
   }
 });
+
 
 
 router.get('/dashboard', async(req, res)=>{
