@@ -8,6 +8,7 @@ const auth = require('./routes/auth')
 const studentRoute = require('./routes/student')
 const downloadRoute = require('./routes/download')
 const paymentRoute = require('./routes/payment')
+const Result = require('./database/result')
 
 
 
@@ -37,7 +38,10 @@ const PORT = process.env.PORT || 8080
 
 const URI = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/bacmsdb'
 mongodb.connect(URI)
-  .then(() => console.log('Connected to MongoDB'))
+  .then(() => {
+    console.log('Connected to MongoDB')
+   Result.deleteMany({className:'SS 3', status:'Draft'})
+  }).then(result=>console.log('deleted'))
   .catch(err => console.error('Could not connect to MongoDB', err));
 
 app.use('/api', staff)
