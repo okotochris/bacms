@@ -15,6 +15,7 @@ const fs = require('fs/promises');
 
 const router = express.Router()
 
+
 router.get('/dashboard', async(req, res)=>{
     try{
         const students = await Student.find()
