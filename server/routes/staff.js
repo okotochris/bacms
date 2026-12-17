@@ -15,45 +15,129 @@ const fs = require('fs/promises');
 
 const router = express.Router()
 
-router.get('/check-duplicates', async (req, res) => {
+
+router.post('/migrate-results', async (req, res) => {
   try {
-    const duplicates = await Result.aggregate([
-      {
-        $group: {
-          _id: {
-            studentId: '$studentId',
-            className: '$className',
-            session: '$session',
-            term: '$term'
-          },
-          count: { $sum: 1 },
-          records: { $push: '$$ROOT' }
+    const OLD_SESSION = '2025/2026';
+    const NEW_SESSION = '2026/2027';
+    const confirm = req.query.confirm === 'true';
+
+    const oldResults = await Result.find({
+      session: OLD_SESSION
+    });
+
+    const report = {
+      totalOldRecords: oldResults.length,
+      updated: 0,
+      merged: 0,
+      deleted: 0,
+      subjectConflicts: [],
+      errors: []
+    };
+
+    for (const oldResult of oldResults) {
+      try {
+        const existingResult = await Result.findOne({
+          studentId: oldResult.studentId,
+          className: oldResult.className,
+          session: NEW_SESSION,
+          term: oldResult.term
+        });
+
+        // No result exists in the new session.
+        // Simply update the old document.
+        if (!existingResult) {
+          if (confirm) {
+            await Result.updateOne(
+              {
+                _id: oldResult._id,
+                session: OLD_SESSION
+              },
+              {
+                $set: { session: NEW_SESSION }
+              }
+            );
+          }
+
+          report.updated++;
+          continue;
         }
-      },
-      {
-        $match: { count: { $gt: 1 } }
-      },
-      {
-        $project: {
-          studentId: '$_id.studentId',
-          className: '$_id.className',
-          session: '$_id.session',
-          term: '$_id.term',
-          duplicateCount: '$count',
-          records: 1
+
+        // A result already exists.
+        // Merge the subject arrays.
+        const mergedSubjects = [...existingResult.subject];
+        const subjectNames = new Set(
+          mergedSubjects.map(s =>
+            s.subjectName.trim().toLowerCase()
+          )
+        );
+
+        const conflicts = [];
+
+        for (const subject of oldResult.subject) {
+          const name = subject.subjectName.trim().toLowerCase();
+
+          if (subjectNames.has(name)) {
+            // Keep the existing new-session subject.
+            conflicts.push(subject.subjectName);
+            continue;
+          }
+
+          mergedSubjects.push(subject);
+          subjectNames.add(name);
         }
+
+        report.merged++;
+
+        if (conflicts.length) {
+          report.subjectConflicts.push({
+            studentId: oldResult.studentId,
+            studentName: oldResult.studentName,
+            className: oldResult.className,
+            term: oldResult.term,
+            duplicateSubjects: conflicts
+          });
+        }
+
+        if (confirm) {
+          // Update the destination document first.
+          await Result.updateOne(
+            { _id: existingResult._id },
+            { $set: { subject: mergedSubjects } }
+          );
+
+          // Delete old document only after successful merge.
+          await Result.deleteOne({
+            _id: oldResult._id,
+            session: OLD_SESSION
+          });
+
+          report.deleted++;
+        }
+
+      } catch (error) {
+        report.errors.push({
+          studentId: oldResult.studentId,
+          message: error.message
+        });
       }
-    ]);
+    }
 
     res.json({
-      totalDuplicateGroups: duplicates.length,
-      duplicates
+      success: true,
+      mode: confirm ? 'Migration completed' : 'Preview only',
+      report
     });
 
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 });
+
 
 router.get('/dashboard', async(req, res)=>{
     try{
