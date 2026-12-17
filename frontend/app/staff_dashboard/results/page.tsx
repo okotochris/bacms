@@ -335,7 +335,7 @@ export default function ResultsPage() {
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState("JSS 1");
   const [subjectFilter, setSubjectFilter] = useState("");
-  const [sessionFilter, setSessionFilter] = useState("2025/2026");
+  const [sessionFilter, setSessionFilter] = useState("2026/2027");
   const [termFilter, setTermFilter] = useState("First Term");
   const [statusFilter, setStatusFilter] = useState("All");
 
