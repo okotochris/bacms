@@ -177,6 +177,7 @@ export default function StudentFees() {
   const [payError, setPayError] = useState("");
   const [paying, setPaying] = useState(false);
 
+
   const loadData = useCallback(async (studentId: string, signal?: AbortSignal) => {
     const res = await fetch(studentFeesUrl(studentId), { signal, credentials: "include" });
     if (!res.ok) throw new Error(await readError(res, "Unable to load your fee records"));

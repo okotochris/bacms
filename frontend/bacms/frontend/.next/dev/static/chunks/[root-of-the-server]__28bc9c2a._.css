@@ -1362,6 +1362,10 @@
     min-width: 850px;
   }
 
+  .min-w-\[900px\] {
+    min-width: 900px;
+  }
+
   .min-w-\[950px\] {
     min-width: 950px;
   }
@@ -1966,6 +1970,16 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-gray-50\/30 {
       background-color: color-mix(in oklab, var(--color-gray-50) 30%, transparent);
+    }
+  }
+
+  .bg-gray-50\/60 {
+    background-color: #f9fafb99;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-gray-50\/60 {
+      background-color: color-mix(in oklab, var(--color-gray-50) 60%, transparent);
     }
   }
 
@@ -2687,6 +2701,10 @@
     padding-top: calc(var(--spacing) * 24);
   }
 
+  .pr-2 {
+    padding-right: calc(var(--spacing) * 2);
+  }
+
   .pr-3 {
     padding-right: calc(var(--spacing) * 3);
   }
@@ -2737,6 +2755,10 @@
 
   .pb-20 {
     padding-bottom: calc(var(--spacing) * 20);
+  }
+
+  .pl-3 {
+    padding-left: calc(var(--spacing) * 3);
   }
 
   .pl-7 {
@@ -3135,6 +3157,10 @@
     }
   }
 
+  .capitalize {
+    text-transform: capitalize;
+  }
+
   .uppercase {
     text-transform: uppercase;
   }
@@ -3369,6 +3395,13 @@
   }
 
   @media (hover: hover) {
+    .group-hover\:translate-x-0\.5:is(:where(.group):hover *) {
+      --tw-translate-x: calc(var(--spacing) * .5);
+      translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
+  }
+
+  @media (hover: hover) {
     .group-hover\:translate-y-0:is(:where(.group):hover *) {
       --tw-translate-y: calc(var(--spacing) * 0);
       translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -3591,6 +3624,12 @@
   }
 
   @media (hover: hover) {
+    .hover\:bg-orange-100:hover {
+      background-color: var(--color-orange-100);
+    }
+  }
+
+  @media (hover: hover) {
     .hover\:bg-orange-700:hover {
       background-color: var(--color-orange-700);
     }
@@ -3707,6 +3746,12 @@
   @media (hover: hover) {
     .hover\:text-indigo-800:hover {
       color: var(--color-indigo-800);
+    }
+  }
+
+  @media (hover: hover) {
+    .hover\:text-red-600:hover {
+      color: var(--color-red-600);
     }
   }
 

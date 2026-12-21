@@ -369,4 +369,123 @@ router.use((err, req, res, next) => {
   res.status(500).json({ message: "Server error. Please try again." });
 });
 
+// Paste into the same router file as your publish route.
+// Result = your student result model (the one with status "Draft" / "Published").
+
+router.patch("/result/unpublish-result", async (req, res) => {
+  try {
+    console.log(req.body)
+    // Accepts className (what the results page sends) or studentClass
+    const className = req.body.className ?? req.body.studentClass;
+    const { session, term, studentId } = req.body; // studentId is optional
+
+    if (!className || !session || !term) {
+      return res
+        .status(400)
+        .json({ message: "Class, session and term are required." });
+    }
+
+    // Whole class by default, or one student if studentId is sent
+    const filter = { className, session, term, status: "Published" };
+    if (studentId) filter.studentId = studentId;
+
+    const outcome = await Result.updateMany(filter, {
+      $set: { status: "Draft" },
+    });
+
+    if (outcome.matchedCount === 0) {
+      return res
+        .status(404)
+        .json({ message: "No published results found to unpublish." });
+    }
+
+    res.json({
+      message: `${outcome.modifiedCount} result(s) unpublished. You can now edit them.`,
+      count: outcome.modifiedCount,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error. Please try again." });
+  }
+});
+
+// Paste into the same router file as your other result routes.
+// Needs: const mongoose = require("mongoose");
+// Result = your student result model.
+
+// DELETE /result/:id
+// Deletes one student's whole result document (all subjects) for that term.
+router.delete("/result/result/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid result id." });
+    }
+
+    // Published results are protected: only drafts can be deleted
+    const deleted = await Result.findOneAndDelete({
+      _id: id,
+      status: { $ne: "Published" },
+    });
+
+    if (!deleted) {
+      const exists = await Result.exists({ _id: id });
+      return exists
+        ? res.status(409).json({
+            message: "This result is published. Unpublish it before deleting.",
+          })
+        : res.status(404).json({ message: "Result not found." });
+    }
+
+    res.json({ message: `Result deleted for ${deleted.studentName}.` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error. Please try again." });
+  }
+});
+
+// DELETE /result/:id/subject/:subjectName
+// Removes ONE subject's scores from a student's draft result.
+router.delete("/result/result/:id/subject/:subjectName", async (req, res) => {
+  try {
+    const { id, subjectName } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid result id." });
+    }
+
+    const updated = await Result.findOneAndUpdate(
+      {
+        _id: id,
+        status: { $ne: "Published" },
+        "subject.subjectName": subjectName,
+      },
+      { $pull: { subject: { subjectName } } },
+      { new: true }
+    );
+
+    if (!updated) {
+      const doc = await Result.findById(id);
+      if (!doc) return res.status(404).json({ message: "Result not found." });
+      if (doc.status === "Published") {
+        return res.status(409).json({
+          message: "This result is published. Unpublish it before editing.",
+        });
+      }
+      return res
+        .status(404)
+        .json({ message: `${subjectName} has no scores to delete.` });
+    }
+
+    res.json({
+      message: `${subjectName} removed for ${updated.studentName}.`,
+      remaining: updated.subject.length,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error. Please try again." });
+  }
+});
+
 module.exports = router;

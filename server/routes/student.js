@@ -103,11 +103,32 @@ router.get("/student-fees/:studentId", async (req, res) => {
     const who = resolveStudent(req, req.params.studentId);
     if (!who.id) return res.status(who.status).json({ message: who.message });
 
+   let studentClass = null;
+
+    const student = await Student.findOne({ _id: who.id });
+
+    const className = student.className.trim().toUpperCase();
+
+    if (/^SS\s*[1-3]$/.test(className)) {
+        studentClass = 'Senior';
+    } 
+    else if (/^JSS\s*[1-3]$/.test(className)) {
+        studentClass = 'Junior';
+    } 
+    else if (/^BASIC\s*[1-6]$/.test(className)) {
+        studentClass = 'Basic';
+    } 
+    else if (/^(BASIC\s*)?NURSERY\s*[1-3]$/.test(className)) {
+        studentClass = 'Nursery';
+    } 
+    else if (/^(PRE-NURSERY|NURSERY)$/.test(className)) {
+        studentClass = 'Nursery';
+    }
+    
     const [fees, structure] = await Promise.all([
       Fee.find({ student: who.id }).sort({ createdAt: -1 }).lean(), // was { _id: studentId }
-      FeeStructure.findOne(),
-    ]);
-
+      FeeStructure.findOne({className:studentClass})
+     ]);
     const history = fees
       .flatMap((fee) =>
         (fee.payments || []).map((p) => ({

@@ -15,11 +15,6 @@ const fs = require('fs/promises');
 
 const router = express.Router()
 
-
-
-
-
-
 router.get('/dashboard', async(req, res)=>{
     try{
         const students = await Student.find()
@@ -55,6 +50,7 @@ router.delete('/student/:_id', async(req, res)=>{
     }
 })
 router.get('/student/:_id', async(req, res)=>{
+  console.log(req.params._id)
     try{
         const student = await Student.findOne({_id:req.params._id})
         if(!student){
@@ -67,6 +63,34 @@ router.get('/student/:_id', async(req, res)=>{
         console.log(err)
     }
 })
+
+// Replaces your /studentClass/student/:className route.
+// Student / Subject / Result = your three models (adjust names and paths).
+
+// GET /api/studentClass/student/:className?session=...&term=...
+router.get("/studentClass/student/:className", async (req, res) => {
+  try {
+    const { className } = req.params;
+    const { session, term } = req.query;
+
+    // Results are filtered by class, and by session/term when they are sent
+    const resultFilter = { className };
+    if (session) resultFilter.session = session;
+    if (term) resultFilter.term = term;
+
+    const [student, subject, results] = await Promise.all([
+      Student.find({ className }).sort({ fullname: 1 }), // change className if your student model uses another field
+      Subject.find().sort({ subjectName: 1 }),
+      Result.find(resultFilter), // find() returns every student's result, findOne() returned only one
+    ]);
+
+    // An empty class or term is normal, so return empty lists instead of a 404
+    res.status(200).json({ student, subject, results });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error. Please try again." });
+  }
+});
 router.post('/student', upload.single('profileImage'), async (req, res) => {
   let uploadedImage = null;
 
@@ -531,6 +555,7 @@ router.get('/check-student-id', async (req, res) => {
     return res.status(500).json({ message: 'Failed to check student ID' });
   }
 });
+
 
 
 module.exports = router
