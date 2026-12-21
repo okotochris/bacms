@@ -1154,10 +1154,6 @@
     width: calc(var(--spacing) * 36);
   }
 
-  .w-40 {
-    width: calc(var(--spacing) * 40);
-  }
-
   .w-48 {
     width: calc(var(--spacing) * 48);
   }
@@ -1200,10 +1196,6 @@
 
   .max-w-7xl {
     max-width: var(--container-7xl);
-  }
-
-  .max-w-40 {
-    max-width: calc(var(--spacing) * 40);
   }
 
   .max-w-\[34px\] {

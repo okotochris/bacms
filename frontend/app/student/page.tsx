@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import Navigation from "./component/navigation";
 import Header from "./component/header";
+import { useRouter } from "next/navigation";
 
 
 
@@ -40,6 +41,7 @@ type Student = {
 export default function StudentDashboard() {
   const [student, setStudent] = useState<Student | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const router = useRouter()
 
   useEffect(() => {
    async function getInfo(){
@@ -180,16 +182,17 @@ export default function StudentDashboard() {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
 
               {[
-                { title: "My Results", desc: "View your academic results", icon: BookOpen, color: "text-blue-600 bg-blue-50" },
-                { title: "Assignments", desc: "Check pending tasks", icon: ClipboardList, color: "text-purple-600 bg-purple-50" },
-                { title: "Timetable", desc: "View class schedule", icon: CalendarDays, color: "text-emerald-600 bg-emerald-50" },
-                { title: "Announcements", desc: "Latest school updates", icon: Megaphone, color: "text-orange-600 bg-orange-50" },
-                { title: "School Fees", desc: "Check fee information", icon: Wallet, color: "text-pink-600 bg-pink-50" },
-                { title: "My Profile", desc: "Manage your details", icon: UserRound, color: "text-indigo-600 bg-indigo-50" },
+                { title: "My Results", desc: "View your academic results", icon: BookOpen, color: "text-blue-600 bg-blue-50", url:'/student/result' },
+                //{ title: "Assignments", desc: "Check pending tasks", icon: ClipboardList, color: "text-purple-600 bg-purple-50" },
+                //{ title: "Timetable", desc: "View class schedule", icon: CalendarDays, color: "text-emerald-600 bg-emerald-50" },
+                //{ title: "Announcements", desc: "Latest school updates", icon: Megaphone, color: "text-orange-600 bg-orange-50" },
+                { title: "School Fees", desc: "Check fee information", icon: Wallet, color: "text-pink-600 bg-pink-50",url:'/student/fees' },
+                { title: "My Profile", desc: "Manage your details", icon: UserRound, color: "text-indigo-600 bg-indigo-50", url:'/student/profile' },
               ].map((item) => (
                 <button
                   key={item.title}
                   className="bg-white border border-slate-100 rounded-2xl p-5 text-left hover:shadow-md hover:border-indigo-100 transition group"
+                  onClick={()=>router.push(item.url)}
                 >
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${item.color}`}>
                     <item.icon size={23} />
