@@ -26,7 +26,7 @@ const CLASSES =  [
   "NURSERY 3",
   "NURSERY 2",
   "NURSERY 1",
-  "PRE-NURSERY", // trailing space removed
+  "PRE NURSERY", // trailing space removed
 ];
 const TERMS = ["First Term", "Second Term", "Third Term"];
 const SESSION_FORMAT = /^\d{4}\/\d{4}$/;
