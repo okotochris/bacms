@@ -13,11 +13,23 @@ const ResultSetup = () => {
     const router = useRouter()
 
     const studentClass = [
-        'NUSERY 1', 'NURSERY 2','NURSERY 3', 
-        'BASIC 1', 'BASIC 2', 'BASIC 3', 'BASIC 4', 'BASIC 5', 'BASIC 6',
-        'JSS 1', 'JSS 2', 'JSS 3', 
-        'SS 1' , 'SS 2', 'SS 3'
-    ]
+  "SS 3",
+  "SS 2",
+  "SS 1",
+  "JSS 3",
+  "JSS 2",
+  "JSS 1",
+  "BASIC 6",
+  "BASIC 5",
+  "BASIC 4",
+  "BASIC 3",
+  "BASIC 2",
+  "BASIC 1",
+  "NURSERY 3",
+  "NURSERY 2",
+  "NURSERY 1",
+  "PRE NURSERY",
+];
     const session = ['2024/2025', '2025/2026', '2026/2027']
     const handleViewResults = () => {
         if (!selectedClass || !selectedTerm || !selectedSession) {

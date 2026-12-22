@@ -75,7 +75,7 @@ const classes = [
   "NURSERY 3",
   "NURSERY 2",
   "NURSERY 1",
-  "PRE-NURSERY",
+  "PRE NURSERY",
 ];
 
 /* --------------------------------- Helpers ---------------------------------- */

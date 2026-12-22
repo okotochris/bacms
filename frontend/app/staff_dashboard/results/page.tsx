@@ -88,7 +88,7 @@ const classes = [
   "NURSERY 3",
   "NURSERY 2",
   "NURSERY 1",
-  "PRE-NURSERY", // trailing space removed
+  "PRE NURSERY", // trailing space removed
 ];
 
 // Change the maximums to match your school's policy. They should add up to 100.
