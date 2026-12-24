@@ -153,9 +153,9 @@ async function generateRandomValue() {
 
     const fourValue = Math.floor(1000 + Math.random() * 9000);
     const studentId = `BAC${fourValue}${letterCode}`;
-    const result = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/student/check-student-id?studentId=${studentId}`);
-    const { exists } = await result.json();
-    if(exists) {
+    const result = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/confirm-student-id/{studentId}`);
+    const { valid } = await result.json();
+    if(!valid) {
       generateRandomValue()
     } else {
       setForm((prev) => ({ ...prev, studentId: studentId }));

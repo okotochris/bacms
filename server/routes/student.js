@@ -8,9 +8,8 @@ const Result = require("../database/result");
 const Student = require("../database/student");
 const Fee = require("../database/paymentHistory");
 const FeeStructure = require("../database/feeStructure");
-
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY;
-const MIN_PAYMENT = Number(process.env.MIN_FEE_PAYMENT || 1000);
+const MIN_PAYMENT = Number(process.env.MIN_FEE_PAYMENT || 10000);
 
 const isId = (v) => mongoose.Types.ObjectId.isValid(v); // was missing before
 
@@ -121,7 +120,7 @@ router.get("/student-fees/:studentId", async (req, res) => {
     else if (/^(BASIC\s*)?NURSERY\s*[1-3]$/.test(className)) {
         studentClass = 'Nursery';
     } 
-    else if (/^(PRE-NURSERY|NURSERY)$/.test(className)) {
+    else if (/^(PRE NURSERY|NURSERY)$/.test(className)) {
         studentClass = 'Nursery';
     }
     
@@ -242,6 +241,7 @@ router.post("/student-fees/:id/initialize", async (req, res) => {
         amount: Math.round(amount * 100),
         currency: "NGN",
         reference,
+        channels: ["card", "bank_transfer"],
         metadata: {
           feeId: String(fee._id),
           studentId: fee.studentId,

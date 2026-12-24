@@ -49,6 +49,7 @@ router.delete('/student/:_id', async(req, res)=>{
         console.log(err)
     }
 })
+//VIEW STUDENT
 router.get('/student/:_id', async(req, res)=>{
   console.log(req.params._id)
     try{
@@ -62,6 +63,21 @@ router.get('/student/:_id', async(req, res)=>{
         res.status(500).json({message:'server error'})
         console.log(err)
     }
+})
+
+//COMFIRM STUDENT CODE
+router.get('/confirm-student-id/:studentId', async(req, res)=>{
+
+  try{
+    const studentId = req.params.studentId
+    const isUsed = await Student.findOne({studentId})
+    if(isUsed){
+      return res.status(403).json({message:'it is used', valid:false})
+    }
+    return res.status(200).json({message:'not used', valid:true})
+  }catch(err){
+    console.log(error)
+  }
 })
 
 // Replaces your /studentClass/student/:className route.

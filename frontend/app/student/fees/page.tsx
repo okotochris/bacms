@@ -29,7 +29,7 @@ const selectTypeUrl = (studentId: string) => `${FEES_URL}/${studentId}/select-ty
 const initializeUrl = (id: string) => `${FEES_URL}/${id}/initialize`; // POST { studentId, amount, email }
 const VERIFY_URL = `${FEES_URL}/verify`; // POST { studentId, reference }
 
-const MIN_PAYMENT = 1000; // ₦ – must match MIN_FEE_PAYMENT on the server
+const MIN_PAYMENT = 10000; // ₦ – must match MIN_FEE_PAYMENT on the server
 const TERMS = ["First Term", "Second Term", "Third Term"];
 
 // Nigerian school sessions start around September
