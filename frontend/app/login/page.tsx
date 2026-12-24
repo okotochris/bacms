@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
+import Header from "../component/header";
 const API = process.env.NEXT_PUBLIC_URL
 
 export default function LoginPage() {
@@ -74,6 +75,7 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-100 px-4 py-10">
+      <Header/>
       <div className="w-full max-w-md">
 
         {/* Logo */}

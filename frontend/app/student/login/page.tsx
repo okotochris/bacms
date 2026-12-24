@@ -13,6 +13,7 @@ import {
   Loader2,
   BookOpen,
 } from "lucide-react";
+import Header from "@/app/component/header";
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -68,7 +69,7 @@ export default function StudentLoginPage() {
 
   return (
     <main className="min-h-screen bg-slate-100 flex items-center justify-center px-4 py-10">
-
+      <Header />
       <div className="w-full max-w-md">
 
         {/* School Logo */}
