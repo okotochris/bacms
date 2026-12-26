@@ -36,10 +36,10 @@ const menuItems = [
 
         <div className="h-20 flex items-center gap-3 px-6 border-b border-slate-100">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
-            <GraduationCap size={23} />
+            <img src="/bacms_logo.png" alt="Logo" className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-bold text-lg text-slate-900">MySchoolResult</h1>
+            <h1 className="font-bold text-lg text-slate-900">BACMS</h1>
             <p className="text-xs text-slate-400">Student Portal</p>
           </div>
           <button
