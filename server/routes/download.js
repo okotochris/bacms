@@ -22,11 +22,11 @@ function getBrowser() {
   if (!browserPromise) {
     browserPromise = import("puppeteer")
       .then(({ default: puppeteer }) =>
-        puppeteer.launch({
-          headless: true,
-          channel: "chrome", // uses your installed Google Chrome
-          args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-        })
+      puppeteer.launch({
+        headless: true,
+        executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+        args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+      })
       )
       .then((browser) => {
         browser.on("disconnected", () => {
